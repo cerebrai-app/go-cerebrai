@@ -13,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -202,7 +203,8 @@ func extract(archive string, isZip bool, names []string) (map[string][]byte, err
 	files := map[string][]byte{}
 	take := func(name string, size int64, open func() (io.ReadCloser, error)) error {
 		base := path.Base(strings.ReplaceAll(name, `\`, "/"))
-		if !containsFold(names, base) || files[base] != nil {
+		// Exact names: files is looked up by them below.
+		if !slices.Contains(names, base) || files[base] != nil {
 			return nil
 		}
 		if size > maxBinarySize {

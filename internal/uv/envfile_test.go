@@ -3,6 +3,7 @@ package uv
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -144,6 +145,39 @@ func TestEnvRefusesChangedRequiredValues(t *testing.T) {
 		}
 		if _, err := d.Env(nil); err != nil {
 			t.Errorf("after WriteEnvFile: %v", err)
+		}
+	}
+}
+
+// init keeps the file's permissions, so a file made private stays private; a
+// new file is private.
+func TestWriteEnvFileKeepsPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no Unix permission bits")
+	}
+	d := NewDirs(t.TempDir())
+	if err := WriteEnvFile(d); err != nil {
+		t.Fatal(err)
+	}
+	mode := func() os.FileMode {
+		info, err := os.Stat(d.EnvFile())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return info.Mode().Perm()
+	}
+	if got := mode(); got != 0o600 {
+		t.Errorf("new file: %v, want 0600", got)
+	}
+	for _, perm := range []os.FileMode{0o640, 0o600, 0o644} {
+		if err := os.Chmod(d.EnvFile(), perm); err != nil {
+			t.Fatal(err)
+		}
+		if err := WriteEnvFile(d); err != nil {
+			t.Fatal(err)
+		}
+		if got := mode(); got != perm {
+			t.Errorf("after WriteEnvFile: %v, want %v", got, perm)
 		}
 	}
 }

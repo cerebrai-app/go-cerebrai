@@ -48,7 +48,7 @@ func (d Dirs) required() [][2]string {
 // WriteEnvFile creates or updates the environment file: the variables in
 // required get their values, other variables and comments in it are kept.
 // The file is replaced through a temporary file and a rename, so it is never
-// half written.
+// half written, and keeps its permissions; a new one is created with 0600.
 //
 // shortcut: there is no lock around the read and the rename. If brainctl
 // init and workctl init run at once and the user edits the file in between,
@@ -98,8 +98,19 @@ func WriteEnvFile(d Dirs) error {
 	if err := os.MkdirAll(d.Root, 0o755); err != nil {
 		return err
 	}
+	// The file keeps its permissions, so one the user made private because
+	// they added a token to it stays private. A new file is readable by the
+	// user alone, like config.yaml: nothing in it needs to be shared.
+	mode := fs.FileMode(0o600)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
 	tmp := path + "." + strconv.Itoa(os.Getpid()) + "-" + strconv.FormatInt(time.Now().UnixNano(), 36) + ".tmp"
-	if err := os.WriteFile(tmp, []byte(out.String()), 0o644); err != nil {
+	err = os.WriteFile(tmp, []byte(out.String()), mode)
+	if err == nil {
+		err = os.Chmod(tmp, mode) // WriteFile's mode is reduced by the umask
+	}
+	if err != nil {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("%s: %w", tmp, err)
 	}

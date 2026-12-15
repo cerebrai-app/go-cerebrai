@@ -227,7 +227,8 @@ UV_NO_CONFIG=1        # ignore uv.toml files and [tool.uv] settings
 
 Each line is `NAME=value`, with nothing quoted: the value runs to the end of the line. Lines
 starting with `#` are comments. `init` sets these variables back to these values every time it
-runs, since changing them would undo the separation, and keeps anything else in the file. Add your
+runs, since changing them would undo the separation, and keeps anything else in the file. `init` creates it readable by you alone (`0600`) and keeps whatever permissions you give
+it after that. Add your
 own variables to it to set them for `brainctl`'s tools alone, for example a package index:
 `UV_INDEX_URL=https://pypi.example/simple`. `brainctl` refuses to run uv if the file is missing,
 malformed, or lacks one of the variables above or gives it another value, say after a hand edit
