@@ -230,7 +230,8 @@ starting with `#` are comments. `init` sets these variables back to these values
 runs, since changing them would undo the separation, and keeps anything else in the file. Add your
 own variables to it to set them for `brainctl`'s tools alone, for example a package index:
 `UV_INDEX_URL=https://pypi.example/simple`. `brainctl` refuses to run uv if the file is missing,
-malformed or lacks one of the variables above: run `brainctl init` to fix it. An invalid line is
+malformed, or lacks one of the variables above or gives it another value, say after a hand edit
+or after your home directory moved: run `brainctl init` to set it back. An invalid line is
 an error that `init` leaves for you to fix rather than overwriting the file.
 
 Your own `UV_PYTHON`, `UV_PYTHON_PREFERENCE`, `UV_NO_MANAGED_PYTHON`, `UV_SYSTEM_PYTHON`,

@@ -70,6 +70,11 @@ func WriteEnvFile(d Dirs) error {
 	}
 
 	required := d.required()
+	for _, kv := range required {
+		if strings.ContainsAny(kv[1], "\r\n") {
+			return fmt.Errorf("%s: %s has a line break, which the file cannot hold", path, kv[0])
+		}
+	}
 	set := map[string]bool{}
 	var out strings.Builder
 	for line := range strings.Lines(string(old)) {
@@ -90,12 +95,6 @@ func WriteEnvFile(d Dirs) error {
 			out.WriteString(kv[0] + "=" + kv[1] + "\n")
 		}
 	}
-	for _, kv := range required {
-		if strings.ContainsAny(kv[1], "\r\n") {
-			return fmt.Errorf("%s: %s has a line break, which the file cannot hold", path, kv[0])
-		}
-	}
-
 	if err := os.MkdirAll(d.Root, 0o755); err != nil {
 		return err
 	}
@@ -112,8 +111,9 @@ func WriteEnvFile(d Dirs) error {
 }
 
 // readEnvFile returns the variables in the environment file as NAME=value,
-// in order. It fails if the file is missing, malformed or lacks one of the
-// required variables, since uv would then not stay in the brainctl directory.
+// in order. It fails if the file is missing or malformed, or if one of the
+// required variables is missing or has another value, since uv would then not
+// stay in the brainctl directory.
 func (d Dirs) readEnvFile() ([]string, error) {
 	path := d.EnvFile()
 	data, err := os.ReadFile(path)
@@ -127,9 +127,20 @@ func (d Dirs) readEnvFile() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Each required variable must be there with brainctl's value, on every
+	// line that sets it: the last one would win in the process. A file edited
+	// by hand, or one left from before the home directory moved, is refused
+	// rather than letting uv write outside the brainctl directory.
 	for _, kv := range d.required() {
 		if !hasVar(vars, kv[0]) {
 			return nil, fmt.Errorf("%s has no %s: run brainctl init to add it", path, kv[0])
+		}
+		for _, v := range vars {
+			name, value, _ := strings.Cut(v, "=")
+			if strings.EqualFold(name, kv[0]) && value != kv[1] {
+				return nil, fmt.Errorf("%s has %s=%s, want %s: run brainctl init to set it back",
+					path, name, value, kv[1])
+			}
 		}
 	}
 	return vars, nil

@@ -119,3 +119,31 @@ func TestEnvLine(t *testing.T) {
 		}
 	}
 }
+
+// A required variable with another value, as after a hand edit or a move of
+// the home directory, is refused, also on a second line that would win.
+func TestEnvRefusesChangedRequiredValues(t *testing.T) {
+	for _, edit := range []func(string, Dirs) string{
+		func(f string, d Dirs) string {
+			return strings.Replace(f, "UV_CACHE_DIR="+d.Cache, "UV_CACHE_DIR=/tmp/x", 1)
+		},
+		func(f string, d Dirs) string { return f + "uv_cache_dir=/tmp/x\n" },
+		func(f string, d Dirs) string { return strings.Replace(f, "UV_NO_CONFIG=1", "UV_NO_CONFIG=0", 1) },
+	} {
+		d := written(t)
+		if err := os.WriteFile(d.EnvFile(), []byte(edit(readFile(t, d.EnvFile()), d)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err := d.Env(nil)
+		if err == nil || !strings.Contains(err.Error(), "run brainctl init to set it back") {
+			t.Errorf("got %v", err)
+		}
+		// init puts it right.
+		if err := WriteEnvFile(d); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.Env(nil); err != nil {
+			t.Errorf("after WriteEnvFile: %v", err)
+		}
+	}
+}
