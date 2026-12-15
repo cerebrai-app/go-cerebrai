@@ -16,20 +16,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-)
 
-// triples are the platforms brainctl supports; hostTriple in platform.go
-// returns one of them.
-var triples = []string{
-	"aarch64-apple-darwin",
-	"aarch64-pc-windows-msvc",
-	"aarch64-unknown-linux-gnu",
-	"aarch64-unknown-linux-musl",
-	"x86_64-apple-darwin",
-	"x86_64-pc-windows-msvc",
-	"x86_64-unknown-linux-gnu",
-	"x86_64-unknown-linux-musl",
-}
+	"github.com/cerebrai-app/go-cerebrai/internal/uv/uvarchive"
+)
 
 var (
 	versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -71,8 +60,8 @@ func main() {
 	fmt.Fprintf(&out, "const Version = %q\n\n", *version)
 	out.WriteString("// archiveSHA256 is the SHA-256 of Version's archive for each platform.\n")
 	out.WriteString("var archiveSHA256 = map[string]string{\n")
-	for _, triple := range slices.Sorted(slices.Values(triples)) {
-		name := archiveName(triple)
+	for _, triple := range slices.Sorted(slices.Values(uvarchive.Triples)) {
+		name := uvarchive.Name(triple)
 		sum, ok := sums[name]
 		if !ok {
 			log.Fatalf("%s has no checksum for %s", url, name)
@@ -87,12 +76,4 @@ func main() {
 	if err := os.WriteFile("release.go", src, 0o644); err != nil {
 		log.Fatal(err)
 	}
-}
-
-// archiveName must match archiveName in install.go.
-func archiveName(triple string) string {
-	if strings.HasSuffix(triple, "-windows-msvc") {
-		return "uv-" + triple + ".zip"
-	}
-	return "uv-" + triple + ".tar.gz"
 }

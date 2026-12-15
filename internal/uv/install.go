@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/cerebrai-app/go-cerebrai/internal/uv/uvarchive"
 )
 
 const (
@@ -37,15 +39,6 @@ var rename = os.Rename
 type source struct {
 	client      *http.Client
 	downloadURL string
-}
-
-// archiveName is the name of uv's release archive for triple. gen/main.go
-// has a copy.
-func archiveName(triple string) string {
-	if strings.HasSuffix(triple, "-windows-msvc") {
-		return "uv-" + triple + ".zip"
-	}
-	return "uv-" + triple + ".tar.gz"
 }
 
 // binaries are the files Install takes from the archive for triple.
@@ -117,7 +110,7 @@ func install(d Dirs, triple string, src source, opts Options) error {
 		return err
 	}
 	removeStale(d)
-	name := archiveName(triple)
+	name := uvarchive.Name(triple)
 	unique := strconv.Itoa(os.Getpid()) + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	archive := filepath.Join(d.Root, name+"."+unique+".download")
 	defer func() { _ = os.Remove(archive) }()

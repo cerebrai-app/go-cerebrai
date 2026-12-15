@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/cerebrai-app/go-cerebrai/internal/uv/uvarchive"
 )
 
 const (
@@ -80,7 +82,7 @@ func serve(t *testing.T, triple string, archive []byte) (source, *int) {
 	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
-		if r.URL.Path != "/"+Version+"/"+archiveName(triple) {
+		if r.URL.Path != "/"+Version+"/"+uvarchive.Name(triple) {
 			http.NotFound(w, r)
 			return
 		}
@@ -364,6 +366,33 @@ func TestRemoveStale(t *testing.T) {
 	for name, removed := range files {
 		if _, err := os.Stat(name); (err != nil) != removed {
 			t.Errorf("%s: removed %v, want %v", name, err != nil, removed)
+		}
+	}
+}
+
+// release.go must have a checksum for every platform, and hostTriple must
+// only name platforms that have one.
+func TestEveryPlatformHasAChecksum(t *testing.T) {
+	if len(archiveSHA256) != len(uvarchive.Triples) {
+		t.Errorf("%d checksums for %d platforms: run go generate ./internal/uv", len(archiveSHA256), len(uvarchive.Triples))
+	}
+	for _, triple := range uvarchive.Triples {
+		if _, ok := archiveSHA256[triple]; !ok {
+			t.Errorf("no checksum for %s: run go generate ./internal/uv", triple)
+		}
+	}
+	libcs := []func() string{func() string { return "gnu" }, func() string { return "musl" }}
+	for _, goos := range []string{"linux", "darwin", "windows"} {
+		for _, goarch := range []string{"amd64", "arm64"} {
+			for _, libc := range libcs {
+				triple, err := hostTriple(goos, goarch, libc)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, ok := archiveSHA256[triple]; !ok {
+					t.Errorf("%s/%s: hostTriple gives %s, which has no checksum", goos, goarch, triple)
+				}
+			}
 		}
 	}
 }

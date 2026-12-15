@@ -473,7 +473,9 @@ platform, from the release's `sha256.sum`. It is generated: change the version o
 go generate ./internal/uv
 ```
 
-and commit both files. Renovate doesn't update it.
+and commit both files. Renovate doesn't update it. The platforms, and the names of their archives,
+are in `internal/uv/uvarchive`, which the generator and the installer share; a test fails if
+`release.go` lacks one of them.
 
 ## Releasing
 

@@ -49,6 +49,12 @@ func (d Dirs) required() [][2]string {
 // required get their values, other variables and comments in it are kept.
 // The file is replaced through a temporary file and a rename, so it is never
 // half written.
+//
+// shortcut: there is no lock around the read and the rename. If brainctl
+// init and workctl init run at once and the user edits the file in between,
+// that edit can be lost; the variables WriteEnvFile sets are the same in both
+// runs. Take a lock file as brainconfig does for config.yaml if this ever
+// matters.
 func WriteEnvFile(d Dirs) error {
 	path := d.EnvFile()
 	old, err := os.ReadFile(path)
