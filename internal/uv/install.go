@@ -97,6 +97,10 @@ func install(d Dirs, triple string, src source, opts Options) error {
 			complete = false
 		}
 	}
+	// shortcut: an installed uv that reports Version is trusted as it is; only
+	// the downloaded archive is checked against its SHA-256. Re-verifying it
+	// would mean keeping its hash next to it, and whoever can replace it can
+	// already run code as the user.
 	switch v := installedVersion(d); {
 	case v == Version && complete:
 		say("uv %s already installed: %s", Version, d.UV())

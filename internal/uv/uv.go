@@ -106,18 +106,14 @@ func exe(name string) string {
 }
 
 // droppedVars are uv variables of the user's that would make uv look outside
-// the brainctl directory, or that conflict with the environment file's.
+// the brainctl directory, or that conflict with the environment file's. The
+// variables the file sets, such as UV_CACHE_DIR, are dropped by Env anyway.
 var droppedVars = []string{
 	"UV_PYTHON",
 	"UV_PYTHON_PREFERENCE",
 	"UV_NO_MANAGED_PYTHON",
 	"UV_SYSTEM_PYTHON",
 	"UV_CONFIG_FILE",
-	"UV_TOOL_DIR",
-	"UV_TOOL_BIN_DIR",
-	"UV_PYTHON_INSTALL_DIR",
-	"UV_PYTHON_BIN_DIR",
-	"UV_CACHE_DIR",
 	"UV_NO_CACHE",
 	// init must be able to download Python, whatever the user's uv may do.
 	"UV_PYTHON_DOWNLOADS",
